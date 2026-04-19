@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor session-start-reset-risk",
+        "timeout": 5
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor session-start-magic-docs",
+        "timeout": 15
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor session-start-toolkit-reminder",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-deploy-guard",
+        "matcher": "Shell",
+        "timeout": 15,
+        "failClosed": false
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-auto-python3",
+        "matcher": "Shell",
+        "timeout": 10
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-tool-call-counter",
+        "timeout": 5
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-review-gatekeeper",
+        "matcher": "Task",
+        "timeout": 10,
+        "failClosed": false
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-sanitize",
+        "matcher": "Read",
+        "timeout": 15,
+        "failClosed": true
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-sanitize",
+        "matcher": "Shell",
+        "timeout": 15,
+        "failClosed": true
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor post-write-bundle",
+        "matcher": "Write|Edit",
+        "timeout": 60
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor post-tool-failure",
+        "timeout": 10
+      }
+    ],
+    "preCompact": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor pre-compact",
+        "timeout": 15
+      }
+    ],
+    "stop": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor stop-evaluator",
+        "timeout": 30,
+        "loop_limit": 10
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor session-end-reflection",
+        "timeout": 15
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor session-end-trace",
+        "timeout": 45
+      },
+      {
+        "command": "python3 scripts/install/wow_agent_dispatch.py cursor session-end-deploy-progress",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+
+# wow-harness runtime (not source)
+.towow/state/
+.towow/guard/
+.towow/metrics/
+.towow/logs/
+.towow/progress/
+.towow/proposals/
+
+# wow-harness install / metrics under repo
+.wow-harness/install-log.jsonl
+.wow-harness/state/
+
+# Python / secrets
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example

@@ -7,59 +7,56 @@ from __future__ import annotations
 
 import json
 import os
+from functools import cache
 from typing import Any
 
 import httpx
+from pydantic import BaseModel
 
-from voiceagent.schemas import AgentResponse
+from voiceagent.schemas import AgentResponse, LaunchAppArgs, MediaVolumeArgs, OpenUrlArgs
+
+
+@cache
+def _argument_schema(arguments: type[BaseModel]) -> dict[str, Any]:
+    """The executor models are fixed for the lifetime of the service process."""
+    return arguments.model_json_schema()
+
+
+def _function_tool(
+    name: str, description: str, arguments: type[BaseModel], **field_descriptions: str
+) -> dict[str, Any]:
+    """Project executor constraints onto the supported provider fields."""
+    schema = _argument_schema(arguments)
+    properties = {}
+    for key, field in schema["properties"].items():
+        properties[key] = {
+            prop: field[prop] for prop in ("type", "minimum", "maximum") if prop in field
+        }
+        if "enum" in field:
+            properties[key]["enum"] = list(field["enum"])
+        if key in field_descriptions:
+            properties[key]["description"] = field_descriptions[key]
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": properties,
+                "required": list(schema["required"]),
+            },
+        },
+    }
 
 
 def openai_tools() -> list[dict[str, Any]]:
-    """供 Chat Completions 的 tools 参数；与 voiceagent.schemas 字段语义对齐。"""
     return [
-        {
-            "type": "function",
-            "function": {
-                "name": "open_url",
-                "description": "在默认浏览器中打开 https 链接",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "url": {"type": "string", "description": "必须以 https:// 开头"},
-                    },
-                    "required": ["url"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "launch_app",
-                "description": "启动白名单应用（仅允许别名）",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "app": {"type": "string", "enum": ["edge", "notepad"]},
-                    },
-                    "required": ["app"],
-                },
-            },
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "media_volume",
-                "description": "系统音量步进",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "direction": {"type": "string", "enum": ["up", "down"]},
-                        "steps": {"type": "integer", "minimum": 1, "maximum": 20},
-                    },
-                    "required": ["direction"],
-                },
-            },
-        },
+        _function_tool(
+            "open_url", "在默认浏览器中打开 https 链接", OpenUrlArgs, url="必须以 https:// 开头"
+        ),
+        _function_tool("launch_app", "启动白名单应用（仅允许别名）", LaunchAppArgs),
+        _function_tool("media_volume", "系统音量步进", MediaVolumeArgs),
     ]
 
 

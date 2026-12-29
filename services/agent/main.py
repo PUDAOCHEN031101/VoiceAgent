@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import os
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
 from voiceagent.auth import bearer_dependency
-from voiceagent.schemas import AgentRequest, AgentResponse, HealthResponse
+from voiceagent.schemas import AgentRequest, HealthResponse
 
 from services.agent.cloud_llm import run_cloud_agent
 
@@ -37,9 +38,13 @@ async def agent(req: AgentRequest) -> JSONResponse:
         out = await run_cloud_agent(req.user_text)
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
-    except Exception as e:
-        # 不向上游泄露 HTTP 原文；开发期可打日志
-        raise HTTPException(status_code=502, detail="upstream_llm_failed") from e
+    except httpx.HTTPStatusError:
+        raise HTTPException(status_code=502, detail="upstream_llm_http_error") from None
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="upstream_llm_network_error") from None
+    except Exception:
+        # 不向上游泄露堆栈与 HTTP 原文
+        raise HTTPException(status_code=502, detail="upstream_llm_failed") from None
 
     if len(out.tools) > _MAX_TOOLS_PER_ROUND:
         raise HTTPException(status_code=400, detail="too many tools in one round")

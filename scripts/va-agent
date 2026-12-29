@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# va-agent — 在启动 Cursor「agent」前打印 harness 提示（TTY 可见）。
+#
+# 原因：Cursor CLI 运行 hooks 时，**不会**把 hook 子进程的 stderr 接到你的终端；
+# SessionStart 的 additional_context 只进模型上下文，也不会画在 ASCII 框里。
+# 若你只打「agent」，本仓库的治理链仍可能在跑，只是你看不到而已。
+#
+# 用法（在仓库根目录）：
+#   ./scripts/va-agent
+#   ./scripts/va-agent -p --trust "你的提示"
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -t 2 ]]; then
+  B='\033[1m'
+  C='\033[36m'
+  Z='\033[0m'
+else
+  B='' C='' Z=''
+fi
+printf '%b\n' "${B}${C}━━ wow-harness · VoiceAgent ━━${Z}" >&2
+printf '%s\n' "  仓库: ${ROOT}" >&2
+printf '%s\n' "  hooks 在 Cursor 进程内执行；要看「刚才跑了哪条」，执行:" >&2
+printf '%s\n' "    tail -f ${ROOT}/.wow-harness/state/harness-visible.jsonl" >&2
+printf '%b\n' "${B}${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${Z}" >&2
+exec agent "$@"

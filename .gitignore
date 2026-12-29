@@ -11,6 +11,9 @@
 .wow-harness/install-log.jsonl
 .wow-harness/state/
 
+# sherpa / 大文件缓存（可删，首次运行会再下）
+.cache/
+
 # Python / secrets
 __pycache__/
 *.py[cod]
